@@ -1,0 +1,31 @@
+{
+  "source_path": "D:/GitHub/JellyfinJAV/docs/superpowers/specs/2026-11-27-jellyfin-12.4-design.md",
+  "type": "SPEC",
+  "confidence": "medium",
+  "manifest_override": false,
+  "title": "Jellyfin 12.4 retarget",
+  "summary": "Design spec to retarget the Jellyfin JAV plugin to Jellyfin 12.4 on .NET 10, covering build, manifest, packaging, CI, and compose changes.",
+  "scope": [
+    "Jellyfin 12.4",
+    ".NET 10 / net10.0",
+    "plugin build retarget",
+    "manifest.json targetAbi",
+    "package.py",
+    "plugin GUID",
+    "CI pipeline",
+    "dev compose",
+    "scrapers and providers",
+    "cover crop"
+  ],
+  "cross_refs": [
+    "manifest.json",
+    "package.py",
+    "Tests/R18ClientTest.cs",
+    "README",
+    "Providers/Javtrailers",
+    "FlareSolverrSharp"
+  ],
+  "locked": false,
+  "precedence": null,
+  "notes": "Path under docs/superpowers/specs/ plus Constraints and implementation directives ('Builder calls') indicate SPEC. Contains an '## Approaches' section with Chosen/Rejected trade-offs and a '## Decisions' section (ADR-like), but no status field, no numbered ADR filename, and the content is broader than one decision (goals, non-goals, constraints, builder directives) → SPEC over ADR; not locked."
+}
