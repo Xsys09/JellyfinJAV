@@ -11,7 +11,7 @@ Don't expect perfection.
 
 This manifest targets Jellyfin 12.4 (the .NET 10 server) only. It will not load on Jellyfin 10.x.
 
-Add the Repo url to Jellyfin using `https://raw.githubusercontent.com/Kyuhaku/JellyfinJAV/master/manifest.json`
+Add the Repo url to Jellyfin using `https://raw.githubusercontent.com/Xsys09/JellyfinJAV/master/manifest.json`
 
 
 ### Usage
