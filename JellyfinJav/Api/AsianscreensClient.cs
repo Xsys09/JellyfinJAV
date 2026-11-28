@@ -189,7 +189,8 @@ namespace JellyfinJav.Api
 
             foreach (var row in actressRows)
             {
-                var name = row.QuerySelector("td:nth-child(1)")?.TextContent;
+                // Column 1 now contains the "GO >>" navigation link; column 2 contains the actress name.
+                    var name = row.QuerySelector("td:nth-child(2)")?.TextContent;
                 var id = row.QuerySelector("a")?.GetAttribute("href")?.TrimStart('/').Replace(".asp", string.Empty);
                 if (name is null || id is null)
                 {
