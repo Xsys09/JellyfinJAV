@@ -8,10 +8,16 @@ import re
 import subprocess
 import shutil
 
+TARGET_FRAMEWORK = "net10.0"
+ANGLESHARP_VERSION = "1.1.2"
+
 tree = ET.parse("JellyfinJav/JellyfinJav.csproj")
 version = tree.find("./PropertyGroup/AssemblyVersion").text
-targetAbi = tree.find("./ItemGroup/*[@Include='Jellyfin.Controller']").attrib["Version"]
-targetAbi = re.sub(r"-w+", "", targetAbi) # Remove trailing release candidate version.
+
+packages = ET.parse("Directory.Packages.props")
+controller = packages.find("./ItemGroup/PackageVersion[@Include='Jellyfin.Controller']")
+targetAbi = re.sub(r"-w+", "", controller.attrib["Version"])  # Remove trailing release candidate version.
+targetAbi = f"{targetAbi}.0"
 timestamp = datetime.now().strftime("%Y-%m-%dT%H:%M:%SZ")
 
 meta = {
@@ -21,7 +27,7 @@ meta = {
     "description": "JAV metadata providers for Jellyfin.",
     "owner": "Kyuhaku",
     "overview": "JAV metadata providers for Jellyfin.",
-    "targetAbi": f"{targetAbi}.0",
+    "targetAbi": targetAbi,
     "timestamp": timestamp,
     "version": version
 }
@@ -35,17 +41,19 @@ subprocess.run([
     "JellyfinJav/JellyfinJav.csproj",
     "--configuration",
     "Release"
-])
+], check=True)
 
-shutil.copy("JellyfinJav/bin/Release/net80/JellyfinJav.dll", f"release/{version}/")
-shutil.copy(f"{Path.home()}/.nuget/packages/anglesharp/1.1.2/lib/netstandard2.0/AngleSharp.dll", f"release/{version}/")
+shutil.copy(f"JellyfinJav/bin/Release/{TARGET_FRAMEWORK}/JellyfinJav.dll", f"release/{version}/")
+shutil.copy(
+    f"{Path.home()}/.nuget/packages/anglesharp/{ANGLESHARP_VERSION}/lib/netstandard2.0/AngleSharp.dll",
+    f"release/{version}/")
 
 shutil.make_archive(f"release/jellyfinjav_{version}", "zip", f"release/{version}/")
 
 entry = {
     "checksum": md5(open(f"release/jellyfinjav_{version}.zip", "rb").read()).hexdigest(),
     "changelog": "",
-    "targetAbi": f"{targetAbi}.0",
+    "targetAbi": targetAbi,
     "sourceUrl": f"https://github.com/Kyuhaku/JellyfinJAV/releases/download/{version}/jellyfinjav_{version}.zip",
     "timestamp": timestamp,
     "version": version
@@ -53,8 +61,6 @@ entry = {
 
 manifest = json.loads(open("manifest.json", "r").read())
 
-if manifest[0]["versions"][0]["version"] == version:
-    del manifest[0]["versions"][0]
-
-manifest[0]["versions"].insert(0, entry)
+# This repo targets Jellyfin 12.4 only, so the catalog carries a single version row.
+manifest[0]["versions"] = [entry]
 print(json.dumps(manifest, indent=4), file=open("manifest.json", "w"))

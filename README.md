@@ -9,6 +9,8 @@ Don't expect perfection.
 # Instructions
 ### Installation
 
+This manifest targets Jellyfin 12.4 (the .NET 10 server) only. It will not load on Jellyfin 10.x.
+
 Add the Repo url to Jellyfin using `https://raw.githubusercontent.com/Kyuhaku/JellyfinJAV/master/manifest.json`
 
 
@@ -27,7 +29,8 @@ When adding the media library, make sure to select "Content type: movies".
 * Docker
 * Docker Compose
 * Python
-* .NET 5.0
+* .NET 10.0 SDK
+* Jellyfin 12.4
 
 ### Building
     $ ./build.sh
