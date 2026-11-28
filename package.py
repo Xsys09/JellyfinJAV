@@ -4,12 +4,34 @@ from datetime import datetime
 from pathlib import Path
 from hashlib import md5
 import json
+import os
 import re
 import subprocess
 import shutil
 
 TARGET_FRAMEWORK = "net10.0"
 ANGLESHARP_VERSION = "1.1.2"
+
+
+def repo_slug():
+    """Return the GitHub owner/repo that hosts this manifest and its releases."""
+    env = os.environ.get("GITHUB_REPOSITORY")
+    if env:
+        return env
+
+    try:
+        url = subprocess.check_output(
+            ["git", "remote", "get-url", "origin"], text=True).strip()
+        match = re.search(r"github\.com[:/](.+?)(?:\.git)?$", url)
+        if match:
+            return match.group(1)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pass
+
+    return "Kyuhaku/JellyfinJAV"
+
+
+REPO = repo_slug()
 
 tree = ET.parse("JellyfinJav/JellyfinJav.csproj")
 version = tree.find("./PropertyGroup/AssemblyVersion").text
@@ -54,7 +76,7 @@ entry = {
     "checksum": md5(open(f"release/jellyfinjav_{version}.zip", "rb").read()).hexdigest(),
     "changelog": "",
     "targetAbi": targetAbi,
-    "sourceUrl": f"https://github.com/Kyuhaku/JellyfinJAV/releases/download/{version}/jellyfinjav_{version}.zip",
+    "sourceUrl": f"https://github.com/{REPO}/releases/download/{version}/jellyfinjav_{version}.zip",
     "timestamp": timestamp,
     "version": version
 }

@@ -8,11 +8,11 @@
         "overview": "JAV metadata providers for Jellyfin.",
         "versions": [
             {
-                "checksum": "6bc70a6cb29a0d80fbdc443afcb1a535",
+                "checksum": "82d8097c6b96f807729c39ced70c1a0b",
                 "changelog": "",
                 "targetAbi": "12.4.0.0",
-                "sourceUrl": "https://github.com/Kyuhaku/JellyfinJAV/releases/download/2026.11.27/jellyfinjav_2026.11.27.zip",
-                "timestamp": "2026-11-28T19:37:10Z",
+                "sourceUrl": "https://github.com/Xsys09/JellyfinJAV/releases/download/2026.11.27/jellyfinjav_2026.11.27.zip",
+                "timestamp": "2026-11-28T20:27:16Z",
                 "version": "2026.11.27"
             }
         ]
