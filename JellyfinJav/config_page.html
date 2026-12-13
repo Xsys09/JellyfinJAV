@@ -32,6 +32,12 @@
 
                     <hr class="metadata-divider">
 
+                    <div class="inputContainer">
+                        <label class="inputLabel" for="flareSolverrUrl">FlareSolverr URL</label>
+                        <input is="emby-input" type="text" id="flareSolverrUrl" placeholder="http://localhost:8191" />
+                        <div class="fieldDescription">Optional. Used to get past r18.dev's Cloudflare challenge. Leave empty to disable.</div>
+                    </div>
+
                     <h3>Video Providers</h3>
                     <p>Select which providers to enable and their order of priority.</p>
                     <div id="videoProviderList">
@@ -98,6 +104,9 @@
 
                     // Set video display name
                     $('#videoDisplayName').val(config.videoDisplayName).change();
+
+                    // Set FlareSolverr URL
+                    document.getElementById('flareSolverrUrl').value = config.FlareSolverrUrl || '';
 
                     // Set enable actresses checkbox
                     document.getElementById('enableActresses').checked = config.EnableActresses;
@@ -233,6 +242,7 @@
                     UniqueId: pluginUniqueId,
                     ActressNameOrder: $('#actressNameOrder').val(),
                     VideoDisplayName: $('#videoDisplayName').val(),
+                    FlareSolverrUrl: document.getElementById('flareSolverrUrl').value,
                     EnableActresses: document.getElementById('enableActresses').checked,
                     VideoProviders: videoProviders,
                     PersonProviders: personProviders

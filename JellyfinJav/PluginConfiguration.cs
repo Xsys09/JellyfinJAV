@@ -56,6 +56,9 @@ namespace JellyfinJav
         /// <summary>Gets or sets a value indicating whether to enable actress metadata fetching.</summary>
         public bool EnableActresses { get; set; } = true;
 
+        /// <summary>Gets or sets the FlareSolverr base URL. Empty disables FlareSolverr.</summary>
+        public string FlareSolverrUrl { get; set; } = string.Empty;
+
         /// <summary>Gets or sets the list of video provider settings (enabled/disabled/order).</summary>
         public List<ProviderSetting> VideoProviders { get; set; } = new List<ProviderSetting>();
 
