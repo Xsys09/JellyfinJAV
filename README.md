@@ -3,6 +3,7 @@ Don't expect perfection.
 
 # Metadata Providers
 * R18.dev (Videos)
+* Javdatabase (Videos)
 * AsianScreens (Actresses)
 * Warashi Asian Pornstars (Actresses)
 

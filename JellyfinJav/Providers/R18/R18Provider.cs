@@ -129,16 +129,6 @@ namespace JellyfinJav.Providers.R18Provider
             return await HttpClient.GetAsync(url, cancelToken).ConfigureAwait(false);
         }
 
-        private static string NormalizeActressName(string name)
-        {
-            if (Plugin.Instance?.Configuration.ActressNameOrder == ActressNameOrder.LastFirst)
-            {
-                return string.Join(" ", name.Split(' ').Reverse());
-            }
-
-            return name;
-        }
-
         private List<PersonInfo> AddActressesToPeople(Api.Video video)
         {
             var people = new List<PersonInfo>();
@@ -153,7 +143,7 @@ namespace JellyfinJav.Providers.R18Provider
             {
                 var person = new PersonInfo
                 {
-                    Name = NormalizeActressName(actress),
+                    Name = Utility.NormalizeActressName(actress),
                     Type = PersonKind.Actor
                 };
                 AddPerson(person, people);

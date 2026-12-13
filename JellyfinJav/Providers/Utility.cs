@@ -71,6 +71,19 @@ namespace JellyfinJav.Providers
             };
         }
 
+        /// <summary>Applies the plugin's configured actress name order.</summary>
+        /// <param name="name">The actress name as returned by the source.</param>
+        /// <returns>The name in the configured order.</returns>
+        public static string NormalizeActressName(string name)
+        {
+            if (Plugin.Instance?.Configuration.ActressNameOrder == ActressNameOrder.LastFirst)
+            {
+                return string.Join(" ", name.Split(' ').Reverse());
+            }
+
+            return name;
+        }
+
         /// <summary>Crops a full size dvd cover into just the front cover image.</summary>
         /// <param name="httpResponse">The full size dvd cover's http response.</param>
         /// <returns>An empty task when the job is done.</returns>

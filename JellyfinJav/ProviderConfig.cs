@@ -45,6 +45,7 @@ namespace JellyfinJav
                 new List<ProviderSetting>
                 {
                     new ProviderSetting { Key = "R18", Enabled = true },
+                    new ProviderSetting { Key = "Javdatabase", Enabled = true },
                     new ProviderSetting { Key = "Javbus", Enabled = true },
                     new ProviderSetting { Key = "Asianscreens", Enabled = true },
                     new ProviderSetting { Key = "Warashi", Enabled = true }
