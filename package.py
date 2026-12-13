@@ -8,6 +8,7 @@ import os
 import re
 import subprocess
 import shutil
+import zipfile
 
 TARGET_FRAMEWORK = "net10.0"
 ANGLESHARP_VERSION = "1.1.2"
@@ -66,11 +67,17 @@ subprocess.run([
 ], check=True)
 
 shutil.copy(f"JellyfinJav/bin/Release/{TARGET_FRAMEWORK}/JellyfinJav.dll", f"release/{version}/")
-shutil.copy(
-    f"{Path.home()}/.nuget/packages/anglesharp/{ANGLESHARP_VERSION}/lib/netstandard2.0/AngleSharp.dll",
-    f"release/{version}/")
+angle_sharp = Path.home() / ".nuget/packages/anglesharp" / ANGLESHARP_VERSION / "lib/netstandard2.0/AngleSharp.dll"
+if not angle_sharp.exists():
+    raise SystemExit(f"AngleSharp.dll not found at {angle_sharp}; the plugin would fail to load without it")
+shutil.copy(angle_sharp, f"release/{version}/")
 
 shutil.make_archive(f"release/jellyfinjav_{version}", "zip", f"release/{version}/")
+
+with zipfile.ZipFile(f"release/jellyfinjav_{version}.zip") as archive:
+    packaged = archive.namelist()
+if "AngleSharp.dll" not in packaged or "JellyfinJav.dll" not in packaged:
+    raise SystemExit(f"Packaged ZIP is incomplete: {packaged}")
 
 entry = {
     "checksum": md5(open(f"release/jellyfinjav_{version}.zip", "rb").read()).hexdigest(),
