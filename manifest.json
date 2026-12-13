@@ -8,7 +8,7 @@
         "overview": "JAV metadata providers for Jellyfin.",
         "versions": [
             {
-                "checksum": "C26EFD99D7F5F12131FC4FC5543C4EEA02CB0EA90F82BB08F31165F6B155F073",
+                "checksum": "284E5693A25A4A02957C40F17772AC67",
                 "changelog": "",
                 "targetAbi": "12.4.0.0",
                 "sourceUrl": "https://github.com/Xsys09/JellyfinJAV/releases/download/2026.12.13/jellyfinjav_2026.12.13.zip",
