@@ -12,11 +12,14 @@ namespace JellyfinJav.Api
     using System.Collections.Generic;
     using System.Globalization;
     using System.Linq;
+    using System.Net;
     using System.Net.Http;
     using System.Reflection.Metadata;
     using System.Text.Json;
     using System.Text.RegularExpressions;
+    using System.Threading;
     using System.Threading.Tasks;
+    using Microsoft.Extensions.Logging;
 
     /// <summary>A web scraping client for r18.com.</summary>
     public static class R18Client
@@ -64,115 +67,153 @@ namespace JellyfinJav.Api
 
         /// <summary>Searches for a video by jav code.</summary>
         /// <param name="searchCode">The jav code. Ex: ABP-001.</param>
+        /// <param name="logger">Optional logger.</param>
+        /// <param name="flareSolverrUrl">Optional FlareSolverr base URL.</param>
         /// <returns>A list of every matched video.</returns>
-        public static async Task<IEnumerable<VideoResult>> Search(string searchCode)
+        public static async Task<IEnumerable<VideoResult>> Search(string searchCode, ILogger? logger = null, string? flareSolverrUrl = null)
         {
             var videos = new List<VideoResult>();
-            var client = new HttpClient();
-            var context = new BrowsingContext();
+            using var client = CreateDirectClient();
+            var jsonContent = await GetStringAsync($"https://r18.dev/videos/vod/movies/detail/-/dvd_id={searchCode}/json", client, logger, CancellationToken.None, flareSolverrUrl).ConfigureAwait(false);
 
-            client.DefaultRequestHeaders.Host = "r18.dev";
-            client.DefaultRequestHeaders.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/xhtml+xml"));
-            client.DefaultRequestHeaders.AcceptEncoding.Add(new System.Net.Http.Headers.StringWithQualityHeaderValue("deflate"));
-            client.DefaultRequestHeaders.AcceptLanguage.Add(new System.Net.Http.Headers.StringWithQualityHeaderValue("en-US"));
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
-
-            var response = await client.GetAsync($"https://r18.dev/videos/vod/movies/detail/-/dvd_id={searchCode}/json");
-
-            if (response.IsSuccessStatusCode)
+            if (string.IsNullOrEmpty(jsonContent))
             {
-                var jsonContent = await response.Content.ReadAsStringAsync();
+                return videos;
+            }
+
+            try
+            {
                 var jsonObject = JObject.Parse(jsonContent);
-                var contentId = jsonObject["content_id"].ToString();
-                var large2Url = jsonObject["images"]["jacket_image"]["large2"].ToString();
+                var contentId = jsonObject["content_id"]?.ToString();
+                var large2Url = jsonObject["images"]?["jacket_image"]?["large2"]?.ToString();
+                if (string.IsNullOrEmpty(contentId) || !Uri.TryCreate(large2Url, UriKind.Absolute, out var cover))
+                {
+                    logger?.LogWarning("[JellyfinJav] R18 - Unexpected search response for {Code}", searchCode);
+                    return videos;
+                }
+
                 videos.Add(new VideoResult
                 {
-                    Code = searchCode.ToUpper(),
+                    Code = searchCode.ToUpperInvariant(),
                     Id = contentId,
-                    Cover = new Uri(large2Url),
+                    Cover = cover,
                 });
-
-                return videos;
             }
-            else
+            catch (Newtonsoft.Json.JsonException ex)
             {
-                // Return empty list if request fails
-                return videos;
+                logger?.LogWarning(ex, "[JellyfinJav] R18 - Could not parse search response for {Code}", searchCode);
             }
+
+            return videos;
         }
 
         /// <summary>Searches for a video by jav code, and returns the first result.</summary>
         /// <param name="searchCode">The jav code. Ex: ABP-001.</param>
+        /// <param name="logger">Optional logger.</param>
+        /// <param name="flareSolverrUrl">Optional FlareSolverr base URL.</param>
         /// <returns>The parsed video.</returns>
-        public static async Task<Video?> SearchFirst(string searchCode)
+        public static async Task<Video?> SearchFirst(string searchCode, ILogger? logger = null, string? flareSolverrUrl = null)
         {
-            var results = await Search(searchCode);
+            var results = await Search(searchCode, logger, flareSolverrUrl).ConfigureAwait(false);
 
             if (results.Any())
             {
-                return await LoadVideo(results.FirstOrDefault().Id);
+                return await LoadVideo(results.First().Id, logger, flareSolverrUrl).ConfigureAwait(false);
             }
-            else
-            {
-                return null;
-            }
+
+            return null;
         }
 
         /// <summary>Loads a video by id.</summary>
         /// <param name="id">The r18.dev unique video identifier.</param>
+        /// <param name="logger">Optional logger.</param>
+        /// <param name="flareSolverrUrl">Optional FlareSolverr base URL.</param>
         /// <returns>The parsed video.</returns>
-        public static async Task<Video?> LoadVideo(string id)
+        public static async Task<Video?> LoadVideo(string id, ILogger? logger = null, string? flareSolverrUrl = null)
+        {
+            using var client = CreateDirectClient();
+            var jsonContent = await GetStringAsync($"https://r18.dev/videos/vod/movies/detail/-/combined={id}/json", client, logger, CancellationToken.None, flareSolverrUrl).ConfigureAwait(false);
+            if (string.IsNullOrEmpty(jsonContent))
+            {
+                return null;
+            }
+
+            try
+            {
+                var json = JObject.Parse(jsonContent);
+
+                string code = json["dvd_id"]?.ToString() ?? "N/A";
+                string title = json["title_en"]?.ToString() ?? "N/A";
+                var actresses = json["actresses"]?.Select(c => c["name_romaji"]?.ToString()).Where(n => !string.IsNullOrEmpty(n)).Select(n => n!) ?? Enumerable.Empty<string>();
+                var genres = json["categories"]?.Select(c => c["name_en"]?.ToString()).Where(n => !string.IsNullOrEmpty(n)).Select(n => n!) ?? Enumerable.Empty<string>();
+                string? studio = json["label_name_en"]?.ToString();
+                string? cover = json["jacket_full_url"]?.ToString();
+                string? boxArt = cover?.Replace("pl.jpg", "ps.jpg");
+                DateTime? releaseDate = DateTime.TryParseExact(
+                    json["release_date"]?.ToString(),
+                    "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var parsedDate)
+                    ? parsedDate
+                    : null;
+
+                title = NormalizeTitle(title, actresses);
+
+                return new Video(
+                        id: id,
+                        code: code,
+                        title: title,
+                        actresses: actresses,
+                        genres: genres,
+                        studio: studio,
+                        boxArt: boxArt,
+                        cover: cover,
+                        releaseDate: releaseDate);
+            }
+            catch (Newtonsoft.Json.JsonException ex)
+            {
+                logger?.LogWarning(ex, "[JellyfinJav] R18 - Could not parse video response for {Id}", id);
+                return null;
+            }
+        }
+
+        private static HttpClient CreateDirectClient()
         {
             var client = new HttpClient();
-            var context = new BrowsingContext();
-
             client.DefaultRequestHeaders.Host = "r18.dev";
             client.DefaultRequestHeaders.Accept.Add(new System.Net.Http.Headers.MediaTypeWithQualityHeaderValue("application/xhtml+xml"));
             client.DefaultRequestHeaders.AcceptEncoding.Add(new System.Net.Http.Headers.StringWithQualityHeaderValue("deflate"));
             client.DefaultRequestHeaders.AcceptLanguage.Add(new System.Net.Http.Headers.StringWithQualityHeaderValue("en-US"));
             client.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36");
+            return client;
+        }
 
-            var response = await client.GetAsync($"https://r18.dev/videos/vod/movies/detail/-/combined={id}/json");
+        internal static async Task<string?> GetStringAsync(string url, HttpClient directClient, ILogger? logger, CancellationToken token, string? flareSolverrUrl = null)
+        {
+            if (!string.IsNullOrWhiteSpace(flareSolverrUrl))
+            {
+                return await FlareSolverrClient.GetAsync(url, logger, token).ConfigureAwait(false);
+            }
+
+            using var response = await directClient.GetAsync(url, token).ConfigureAwait(false);
             if (!response.IsSuccessStatusCode)
             {
-                return null;
-            }
-            
-            var jsonContent = await response.Content.ReadAsStringAsync();
-            var json = JObject.Parse(jsonContent);
+                if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.ServiceUnavailable)
+                {
+                    logger?.LogWarning(
+                        "[JellyfinJav] R18 - r18.dev blocked the request (HTTP {Status}, Cloudflare challenge). Configure the FlareSolverr URL in the plugin settings.",
+                        (int)response.StatusCode);
+                }
+                else
+                {
+                    logger?.LogWarning("[JellyfinJav] R18 - r18.dev returned HTTP {Status} for {Url}", (int)response.StatusCode, url);
+                }
 
-
-            string? code = json["dvd_id"]?.ToString() ?? "N/A";
-            string? title = json["title_en"]?.ToString() ?? "N/A";
-            var actresses = json["actresses"] != null
-                ? json["actresses"].Select(c => c["name_romaji"].ToString())
-                : new List<string>();
-            var genres = json["categories"] != null
-                ? json["categories"].Select(c => c["name_en"].ToString())
-                : new List<string>();
-            string? studio = json["label_name_en"].ToString();
-            string? cover = json["jacket_full_url"].ToString();
-            string? boxArt = cover?.Replace("pl.jpg", "ps.jpg");
-            string dateString = json["release_date"]?.ToString();
-            DateTime releaseDate = DateTime.ParseExact(dateString, "yyyy-MM-dd", null);
-
-            if (title is null || code is null)
-            {
                 return null;
             }
 
-            title = NormalizeTitle(title, actresses);
-
-            return new Video(
-                    id: id,
-                    code: code,
-                    title: title,
-                    actresses: actresses,
-                    genres: genres,
-                    studio: studio,
-                    boxArt: boxArt,
-                    cover: cover,
-                    releaseDate: releaseDate);
+            return await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
         }
 
         private static string NormalizeActress(string actress)

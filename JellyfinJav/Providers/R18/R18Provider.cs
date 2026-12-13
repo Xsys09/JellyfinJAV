@@ -53,7 +53,7 @@ namespace JellyfinJav.Providers.R18Provider
             Api.Video? video;
             if (info.ProviderIds.ContainsKey("R18"))
             {
-                video = await R18Client.LoadVideo(info.ProviderIds["R18"]).ConfigureAwait(false);
+                video = await R18Client.LoadVideo(info.ProviderIds["R18"], this.logger, Plugin.Instance?.Configuration.FlareSolverrUrl).ConfigureAwait(false);
                 this.logger.LogInformation("[JellyfinJav] R18 - Scanning Video: " + video);
             }
             else
@@ -65,7 +65,7 @@ namespace JellyfinJav.Providers.R18Provider
                     return new MetadataResult<Movie>();
                 }
 
-                video = await R18Client.SearchFirst(code).ConfigureAwait(false);
+                video = await R18Client.SearchFirst(code, this.logger, Plugin.Instance?.Configuration.FlareSolverrUrl).ConfigureAwait(false);
                 this.logger.LogInformation("[JellyfinJav] R18 - Searching r18.dev: " + video);
             }
 
@@ -104,7 +104,7 @@ namespace JellyfinJav.Providers.R18Provider
 
             this.logger.LogInformation("[JellyfinJav] R18 - Getting Code: " + javCode);
 
-            var searchResults = await R18Client.Search(javCode);
+            var searchResults = await R18Client.Search(javCode, this.logger, Plugin.Instance?.Configuration.FlareSolverrUrl).ConfigureAwait(false);
 
             if (searchResults == null || !searchResults.Any())
             {
