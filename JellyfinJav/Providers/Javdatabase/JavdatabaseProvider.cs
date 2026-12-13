@@ -71,6 +71,11 @@ namespace JellyfinJav.Providers.JavdatabaseProvider
                 HasMetadata = true,
             };
 
+            if (!string.IsNullOrEmpty(value.Cover))
+            {
+                result.RemoteImages.Add((value.Cover!, ImageType.Primary));
+            }
+
             return result;
         }
 
@@ -105,7 +110,13 @@ namespace JellyfinJav.Providers.JavdatabaseProvider
             var code = Utility.ExtractCodeFromFilename(name);
             var normalized = string.IsNullOrEmpty(code) ? name : code;
             this.logger.LogInformation("[JellyfinJav] Javdatabase - Searching for {Code}", normalized);
-            return await JavdatabaseClient.LoadVideo(normalized, cancelToken).ConfigureAwait(false);
+            var video = await JavdatabaseClient.LoadVideo(normalized, cancelToken).ConfigureAwait(false);
+            if (video is null)
+            {
+                this.logger.LogInformation("[JellyfinJav] Javdatabase - No results for {Code}", normalized);
+            }
+
+            return video;
         }
     }
 }

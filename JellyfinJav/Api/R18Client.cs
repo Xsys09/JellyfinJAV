@@ -85,7 +85,7 @@ namespace JellyfinJav.Api
             {
                 var jsonObject = JObject.Parse(jsonContent);
                 var contentId = jsonObject["content_id"]?.ToString();
-                var large2Url = jsonObject["images"]?["jacket_image"]?["large2"]?.ToString();
+                var large2Url = (jsonObject["images"] as JObject)?["jacket_image"]?["large2"]?.ToString();
                 if (string.IsNullOrEmpty(contentId) || !Uri.TryCreate(large2Url, UriKind.Absolute, out var cover))
                 {
                     logger?.LogWarning("[JellyfinJav] R18 - Unexpected search response for {Code}", searchCode);
@@ -144,8 +144,8 @@ namespace JellyfinJav.Api
 
                 string code = json["dvd_id"]?.ToString() ?? "N/A";
                 string title = json["title_en"]?.ToString() ?? "N/A";
-                var actresses = json["actresses"]?.Select(c => c["name_romaji"]?.ToString()).Where(n => !string.IsNullOrEmpty(n)).Select(n => n!) ?? Enumerable.Empty<string>();
-                var genres = json["categories"]?.Select(c => c["name_en"]?.ToString()).Where(n => !string.IsNullOrEmpty(n)).Select(n => n!) ?? Enumerable.Empty<string>();
+                var actresses = (json["actresses"] as JArray)?.Select(c => (c as JObject)?["name_romaji"]?.ToString()).Where(n => !string.IsNullOrEmpty(n)).Select(n => n!) ?? Enumerable.Empty<string>();
+                var genres = (json["categories"] as JArray)?.Select(c => (c as JObject)?["name_en"]?.ToString()).Where(n => !string.IsNullOrEmpty(n)).Select(n => n!) ?? Enumerable.Empty<string>();
                 string? studio = json["label_name_en"]?.ToString();
                 string? cover = json["jacket_full_url"]?.ToString();
                 string? boxArt = cover?.Replace("pl.jpg", "ps.jpg");

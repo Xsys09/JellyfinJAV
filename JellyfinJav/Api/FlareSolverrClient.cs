@@ -35,13 +35,16 @@ namespace JellyfinJav.Api
             {
                 using var doc = JsonDocument.Parse(json);
                 var root = doc.RootElement;
-                if (!root.TryGetProperty("status", out var status) || status.GetString() != "ok")
+                if (!root.TryGetProperty("status", out var status) ||
+                    status.ValueKind != JsonValueKind.String ||
+                    status.GetString() != "ok")
                 {
                     return null;
                 }
 
                 if (!root.TryGetProperty("solution", out var solution) ||
-                    !solution.TryGetProperty("response", out var response))
+                    !solution.TryGetProperty("response", out var response) ||
+                    response.ValueKind != JsonValueKind.String)
                 {
                     return null;
                 }

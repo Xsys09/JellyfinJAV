@@ -67,6 +67,18 @@ namespace Tests
         }
 
         [Test]
+        public void ParseResponse_ReturnsNullOnNonStringStatus()
+        {
+            Assert.That(FlareSolverrClient.ParseResponse("{\"status\":1,\"solution\":{\"response\":\"body\"}}"), Is.Null);
+        }
+
+        [Test]
+        public void ParseResponse_ReturnsNullOnNonStringResponse()
+        {
+            Assert.That(FlareSolverrClient.ParseResponse("{\"status\":\"ok\",\"solution\":{\"response\":123}}"), Is.Null);
+        }
+
+        [Test]
         public async Task GetAsync_PostsToV1AndReturnsBody()
         {
             var handler = new StubHandler(_ => new HttpResponseMessage(HttpStatusCode.OK)

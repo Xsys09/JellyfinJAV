@@ -15,20 +15,34 @@ namespace JellyfinJav.Api
     public static class JavdatabaseClient
     {
         private static readonly HttpClient HttpClient = new HttpClient();
-        private static readonly Regex CodePattern = new Regex(@"([A-Za-z]+)-?(\d+)", RegexOptions.Compiled);
+        private static readonly Regex CodePattern = new Regex(@"[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)*-\d{2,}|[A-Za-z]{2,}\d{2,}", RegexOptions.Compiled);
+        private static readonly Regex FinalCodePattern = new Regex(@"^(?<prefix>[A-Za-z0-9-]+?)-?(?<number>\d+)$", RegexOptions.Compiled);
+        private static readonly HashSet<string> NoiseTokens = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "x264", "x265", "h264", "h265", "av1", "hevc", "aac", "mp4", "mkv", "web", "rip", "hd", "fhd",
+        };
 
         /// <summary>Normalizes a filename or code into a JAV code such as <c>ABP-200</c>.</summary>
         /// <param name="input">A filename, title, or code.</param>
         /// <returns>The normalized code, or the trimmed input when no code is found.</returns>
         public static string NormalizeCode(string input)
         {
-            var match = CodePattern.Match(input ?? string.Empty);
-            if (!match.Success)
+            if (string.IsNullOrWhiteSpace(input))
             {
-                return input?.Trim() ?? string.Empty;
+                return string.Empty;
             }
 
-            return $"{match.Groups[1].Value.ToUpperInvariant()}-{match.Groups[2].Value}";
+            var candidate = CodePattern.Matches(input)
+                .Select(m => m.Value)
+                .Where(m => !NoiseTokens.Contains(m.Split('-')[0]))
+                .OrderByDescending(m => m.Count(char.IsLetter))
+                .ThenByDescending(m => m.Length)
+                .FirstOrDefault() ?? input.Trim();
+
+            var match = FinalCodePattern.Match(candidate);
+            return match.Success
+                ? $"{match.Groups["prefix"].Value.ToUpperInvariant()}-{match.Groups["number"].Value}"
+                : candidate.ToUpperInvariant();
         }
 
         /// <summary>Parses a javdatabase.com movie detail page.</summary>

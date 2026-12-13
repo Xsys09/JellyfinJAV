@@ -29,6 +29,9 @@ namespace Tests
         [TestCase("nkkd119", "NKKD-119")]
         [TestCase("abp200.mkv", "ABP-200")]
         [TestCase("some text SSIS-064 more text", "SSIS-064")]
+        [TestCase("T28-123", "T28-123")]
+        [TestCase("FC2-PPV-123", "FC2-PPV-123")]
+        [TestCase("x264.abp200.mkv", "ABP-200")]
         public void NormalizeCode_ExtractsCode(string input, string expected)
         {
             Assert.That(JavdatabaseClient.NormalizeCode(input), Is.EqualTo(expected));
@@ -70,6 +73,16 @@ namespace Tests
                 Assert.That(video.Value.Actresses, Is.Empty);
                 Assert.That(video.Value.ReleaseDate, Is.Null);
             });
+        }
+
+        [Test]
+        public void ParseDetail_UsesOgImageWhenPosterMissing()
+        {
+            const string html = "<html><head><meta property=\"og:image\" content=\"https://example.test/og.jpg\" /></head><body><p class=\"mb-1\"><b>Title: </b>Only A Title</p></body></html>";
+
+            var video = JavdatabaseClient.ParseDetail(html, "ABP-200");
+
+            Assert.That(video!.Value.Cover, Is.EqualTo("https://example.test/og.jpg"));
         }
 
         [Test]
