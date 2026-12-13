@@ -95,6 +95,16 @@ namespace Tests
         }
 
         [Test]
+        public async Task GetAsync_MalformedBaseUrl_ReturnsNullWithoutThrowing()
+        {
+            using var client = new HttpClient(new StubHandler(_ => throw new AssertionException("must not send")));
+
+            var result = await FlareSolverrClient.GetAsync("https://r18.dev/x", null, CancellationToken.None, "localhost:8191", client);
+
+            Assert.That(result, Is.Null);
+        }
+
+        [Test]
         public async Task GetAsync_FlareSolverrUnavailable_ReturnsNullWithoutThrowing()
         {
             using var client = new HttpClient(new StubHandler(_ => throw new HttpRequestException("connection refused")));

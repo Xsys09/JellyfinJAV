@@ -79,10 +79,17 @@ namespace JellyfinJav.Api
                 return null;
             }
 
+            if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ||
+                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+            {
+                logger?.LogWarning("[JellyfinJav] FlareSolverr - invalid URL {Url}; expected http(s)://host:port", baseUrl);
+                return null;
+            }
+
             try
             {
                 using var content = new StringContent(BuildRequestJson(url), Encoding.UTF8, "application/json");
-                using var response = await httpClient.PostAsync(baseUrl.TrimEnd('/') + "/v1", content, token).ConfigureAwait(false);
+                using var response = await httpClient.PostAsync(uri.ToString().TrimEnd('/') + "/v1", content, token).ConfigureAwait(false);
                 var body = await response.Content.ReadAsStringAsync(token).ConfigureAwait(false);
                 if (!response.IsSuccessStatusCode)
                 {

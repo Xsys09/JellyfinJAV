@@ -193,7 +193,7 @@ namespace JellyfinJav.Api
         {
             if (!string.IsNullOrWhiteSpace(flareSolverrUrl))
             {
-                return await FlareSolverrClient.GetAsync(url, logger, token).ConfigureAwait(false);
+                return await FlareSolverrClient.GetAsync(url, logger, token, flareSolverrUrl, directClient).ConfigureAwait(false);
             }
 
             using var response = await directClient.GetAsync(url, token).ConfigureAwait(false);
