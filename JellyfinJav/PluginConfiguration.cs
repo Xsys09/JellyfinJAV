@@ -1,6 +1,28 @@
 namespace JellyfinJav
 {
+    using System.Collections.Generic;
     using MediaBrowser.Model.Plugins;
+
+    /// <summary>
+    /// A user's setting for one provider key: enabled flag and order.
+    /// </summary>
+    public sealed class ProviderSetting
+    {
+        /// <summary>
+        /// Gets or sets the provider key (e.g. "R18", "Javbus").
+        /// </summary>
+        public string Key { get; set; } = string.Empty;
+
+        /// <summary>
+        /// Gets or sets whether this provider is enabled.
+        /// </summary>
+        public bool Enabled { get; set; } = true;
+
+        /// <summary>
+        /// Gets or sets the ordering position. Lower = higher priority.
+        /// </summary>
+        public int Order { get; set; } = 0;
+    }
 
     /// <summary>Represents the ordering of an actress' first and last name.</summary>
     public enum ActressNameOrder
@@ -33,5 +55,14 @@ namespace JellyfinJav
 
         /// <summary>Gets or sets a value indicating whether to enable actress metadata fetching.</summary>
         public bool EnableActresses { get; set; } = true;
+
+        /// <summary>Gets or sets the list of video provider settings (enabled/disabled/order).</summary>
+        public List<ProviderSetting> VideoProviders { get; set; } = new List<ProviderSetting>();
+
+        /// <summary>Gets or sets the list of person provider settings (enabled/disabled/order).</summary>
+        public List<ProviderSetting> PersonProviders { get; set; } = new List<ProviderSetting>();
+
+        /// <summary>Gets or sets the schema version for configuration migration.</summary>
+        public int SchemaVersion { get; set; } = 1;
     }
 }

@@ -17,6 +17,9 @@ namespace JellyfinJav
             : base(applicationPaths, xmlSerializer)
         {
             Instance = this;
+
+            // Wire provider settings from config on startup
+            ProviderConfig.Initialize(this.Configuration);
         }
 
         /// <summary>Gets the current plugin's instance.</summary>

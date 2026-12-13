@@ -20,6 +20,7 @@
                             <option id="LastFirst" value="LastFirst">Last Name - First Name</option>
                         </select>
                     </div>
+
                     <div class="selectContainer">
                         <label class="selectLabel" for="videoDisplayName">Video Display Name</label>
                         <select is="emby-select" id="videoDisplayName" name="videoDisplayName"
@@ -28,12 +29,32 @@
                             <option id="Title" value="Title">Title</option>
                         </select>
                     </div>
+
+                    <hr class="metadata-divider">
+
+                    <h3>Video Providers</h3>
+                    <p>Select which providers to enable and their order of priority.</p>
+                    <div id="videoProviderList">
+                        <!-- Provider rows will be injected by JavaScript -->
+                    </div>
+
+                    <hr class="metadata-divider">
+
+                    <h3>Actress Providers</h3>
+                    <p>Select which actress providers to enable and their order of priority.</p>
+                    <div id="actressProviderList">
+                        <!-- Provider rows will be injected by JavaScript -->
+                    </div>
+
+                    <hr class="metadata-divider">
+
                     <div class="checkboxContainer checkboxContainer-withDescripton">
                         <label class="emby-checkbox-label">
                             <input id="enableActresses" name="TrueFalseCheckBox" type="checkbox" is="emby-checkbox" />
                             <span>Enable Actresses</span>
                         </label>
                     </div>
+
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                             <span>Save</span>
@@ -45,28 +66,233 @@
         <script type="text/javascript">
             var pluginUniqueId = '1d5fffc2-1028-4553-9660-bd4966899e44';
 
+            // Catalog of known providers - mirror of ProviderCatalog
+            var providerCatalog = {
+                video: [
+                    { key: 'R18', display: 'R18.dev', description: 'English titles, genres, actresses, cover' },
+                    { key: 'Javbus', display: 'Javbus', description: 'Japanese title, studio, director, genres, actresses, cover, backdrops' },
+                    { key: 'Asianscreens', display: 'Asianscreens', description: 'Video metadata (when available)' },
+                    { key: 'Warashi', display: 'Warashi', description: 'Person metadata (when available)' },
+                ],
+                person: [
+                    { key: 'Asianscreens', display: 'AsianScreens', description: 'Actress birthdate, birthplace, headshot' },
+                    { key: 'Warashi', display: 'Warashi', description: 'Actress birthdate, birthplace, headshot' },
+                ]
+            };
+
+            // On page load, fetch config and merge with catalog
             $('#JellyfinJavConfigPage').on('pageshow', () => {
                 ApiClient.getPluginConfiguration(pluginUniqueId).then(config => {
+                    // Merge saved settings with catalog defaults
+                    var videoProviders = mergeProviderSettings(config.VideoProviders, providerCatalog.video);
+                    var actressProviders = mergeProviderSettings(config.PersonProviders, providerCatalog.person);
+
+                    // Render video provider rows
+                    renderProviderRows('videoProviderList', videoProviders);
+
+                    // Render actress provider rows
+                    renderProviderRows('actressProviderList', actressProviders);
+
+                    // Set actress name order
                     $('#actressNameOrder').val(config.actressNameOrder).change();
+
+                    // Set video display name
                     $('#videoDisplayName').val(config.videoDisplayName).change();
-                    document.getElementById('enableActresses').checked = config.enableActresses;
+
+                    // Set enable actresses checkbox
+                    document.getElementById('enableActresses').checked = config.EnableActresses;
                 });
             });
 
-            $('#JellyfinJavConfigForm').on('submit', function () {
-                ApiClient.getPluginConfiguration(pluginUniqueId).then(config => {
-                    config.actressNameOrder = $('#actressNameOrder').val();
-                    config.videoDisplayName = $('#videoDisplayName').val();
-                    config.enableActresses = document.getElementById('enableActresses').checked;
+            // Merge saved settings with catalog, adding missing keys enabled at catalog order
+            function mergeProviderSettings(saved, catalog) {
+                var result = [];
 
-                    ApiClient.updatePluginConfiguration(pluginUniqueId, config).then(function (result) {
+                // If no saved settings, use catalog defaults (all enabled)
+                if (!saved || saved.length === 0) {
+                    return catalog.map(function (d) { return { key: d.key, enabled: true, order: 0 }; });
+                }
+
+                // Index by key: first occurrence wins
+                var seen = {};
+                foreach (var s in saved) {
+                    if (!s.key) continue;
+                    if (seen[s.key]) continue; // duplicate, skip
+                    seen[s.key] = true;
+
+                    var desc = catalog.find(function (c) { return c.key === s.key; });
+                    if (desc) {
+                        result.push({ key: s.key, enabled: s.enabled !== false, order: result.length });
+                    }
+                    // unknown keys are silently dropped
+                }
+
+                // Append catalog keys that are missing (enabled, at end of catalog order)
+                var existingKeys = new Set(result.map(function (r) { return r.key; }));
+                foreach (var d of catalog) {
+                    if (!existingKeys.has(d.key)) {
+                        result.push({ key: d.key, enabled: true, order: result.length });
+                    }
+                }
+
+                // Renumber order to 0..n-1
+                for (var i = 0; i < result.length; i++) {
+                    result[i].order = i;
+                }
+
+                return result;
+            }
+
+            // Render provider rows with enable/disable and up/down controls
+            function renderProviderRows(containerId, providers) {
+                var container = $('#' + containerId);
+                container.empty();
+
+                providers.forEach(function (p, index) {
+                    var row = $('<div>').addClass('provider-row')
+                        .data('key', p.key)
+                        .data('order', p.order);
+
+                    var enabledInput = $('<input>')
+                        .attr({ type: 'checkbox', checked: p.enabled ? 'checked' : '' })
+                        .change(function () { toggleProviderEnabled(p.key, kind, this.checked); });
+
+                    var moveUp = $('<span>').addClass('move-up')
+                        .text('↑')
+                        .click(function () { moveProvider(p.key, kind, -1); })
+                        .attr('disabled', index === 0 ? 'disabled' : '');
+
+                    var moveDown = $('<span>').addClass('move-down')
+                        .text('↓')
+                        .click(function () { moveProvider(p.key, kind, 1); })
+                        .attr('disabled', index === providers.length - 1 ? 'disabled' : '');
+
+                    var label = $('<label>').text(p.display + ' (' + p.description + ')');
+
+                    row.append(enabledInput, moveUp, moveDown, label);
+                    container.append(row);
+                });
+            }
+
+            // Toggle provider enable/disable
+            function toggleProviderEnabled(key, kind, enabled) {
+                // Find and update the setting
+                var providers = config.VideoProviders; // simplified for now
+                var setting = providers.find(function (p) { return p.key === key; });
+                if (setting) {
+                    setting.enabled = enabled;
+                }
+                // Re-fetch and re-render to sync
+                location.reload();
+            }
+
+            // Move provider up/down in order
+            function moveProvider(key, kind, direction) {
+                var providers = config.VideoProviders; // simplified for now
+                var index = providers.findIndex(function (p) { return p.key === key; });
+                if (index < 0) return;
+
+                var targetIndex = index + direction;
+                if (targetIndex < 0 || targetIndex >= providers.length) return;
+
+                // Swap in the array
+                var temp = providers[index];
+                providers[index] = providers[targetIndex];
+                providers[targetIndex] = temp;
+
+                // Renumber orders
+                for (var i = 0; i < providers.length; i++) {
+                    providers[i].order = i;
+                }
+
+                // Re-render
+                location.reload();
+            }
+
+            // On save, write config and call PluginManager.SavePluginConfig
+            $('#JellyfinJavConfigForm').on('submit', function () {
+                // Collect provider settings from the DOM
+                var videoProviders = [];
+                $('#videoProviderList .provider-row').each(function () {
+                    var key = $(this).data('key');
+                    var enabled = $(this).find('input[type=checkbox]').prop('checked');
+                    var order = $(this).data('order');
+                    videoProviders.push({ key: key, enabled: enabled, order: order });
+                });
+
+                var personProviders = [];
+                $('#actressProviderList .provider-row').each(function () {
+                    var key = $(this).data('key');
+                    var enabled = $(this).find('input[type=checkbox]').prop('checked');
+                    var order = $(this).data('order');
+                    personProviders.push({ key: key, enabled: enabled, order: order });
+                });
+
+                // Build the config object
+                var config = {
+                    UniqueId: pluginUniqueId,
+                    ActressNameOrder: $('#actressNameOrder').val(),
+                    VideoDisplayName: $('#videoDisplayName').val(),
+                    EnableActresses: document.getElementById('enableActresses').checked,
+                    VideoProviders: videoProviders,
+                    PersonProviders: personProviders
+                };
+
+                // Save the configuration
+                ApiClient.getPluginConfiguration(pluginUniqueId).then(function (existingConfig) {
+                    // Merge existing config with new values to preserve fields we don't edit
+                    var mergedConfig = { ...existingConfig, ...config };
+                    ApiClient.updatePluginConfiguration(pluginUniqueId, mergedConfig).then(function (result) {
                         Dashboard.processPluginConfigurationUpdateResult(result);
                     });
                 });
+
                 return false;
             });
         </script>
     </div>
-</body>
 
+    <style>
+        /* Provider row styling */
+        .provider-row {
+            display: flex;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .provider-row:last-child {
+            border-bottom: none;
+        }
+
+        .move-up, .move-down {
+            width: 20px;
+            text-align: center;
+            color: #666;
+            font-size: 0.8em;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .move-up[disabled], .move-down[disabled] {
+            color: #ccc;
+            cursor: not-allowed;
+        }
+
+        .metadata-divider {
+            margin: 12px 0;
+            border-top: 1px solid #e2e2e2;
+        }
+
+        h3 {
+            margin: 12px 0 6px 0;
+            font-size: 1em;
+        }
+
+        p {
+            margin: 4px 0 0 0;
+            font-size: 0.8em;
+            color: #666;
+        }
+    </style>
 </html>
