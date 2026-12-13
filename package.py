@@ -12,6 +12,10 @@ import zipfile
 
 TARGET_FRAMEWORK = "net10.0"
 ANGLESHARP_VERSION = "1.1.2"
+CHANGELOG = (
+    "Add Javdatabase movie metadata provider; route r18.dev through FlareSolverr "
+    "(configurable URL) and log Cloudflare blocks; harden R18 JSON parsing."
+)
 
 
 def repo_slug():
@@ -81,7 +85,7 @@ if "AngleSharp.dll" not in packaged or "JellyfinJav.dll" not in packaged:
 
 entry = {
     "checksum": md5(open(f"release/jellyfinjav_{version}.zip", "rb").read()).hexdigest(),
-    "changelog": "",
+    "changelog": CHANGELOG,
     "targetAbi": targetAbi,
     "sourceUrl": f"https://github.com/{REPO}/releases/download/{version}/jellyfinjav_{version}.zip",
     "timestamp": timestamp,
@@ -90,6 +94,9 @@ entry = {
 
 manifest = json.loads(open("manifest.json", "r").read())
 
-# This repo targets Jellyfin 12.4 only, so the catalog carries a single version row.
-manifest[0]["versions"] = [entry]
+# Keep every previous release in the revision history; only replace an entry
+# with the same version so re-running the packaging is idempotent.
+versions = [v for v in manifest[0].get("versions", []) if v.get("version") != version]
+versions.insert(0, entry)
+manifest[0]["versions"] = versions
 print(json.dumps(manifest, indent=4), file=open("manifest.json", "w"))

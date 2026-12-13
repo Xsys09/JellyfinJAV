@@ -4,8 +4,8 @@
     <TargetFramework>net10.0</TargetFramework>
     <RootNamespace>JellyfinJav</RootNamespace>
     <AssemblyName>JellyfinJav</AssemblyName>
-    <AssemblyVersion>2026.12.14</AssemblyVersion>
-    <FileVersion>2026.12.14</FileVersion>
+    <AssemblyVersion>2026.12.15</AssemblyVersion>
+    <FileVersion>2026.12.15</FileVersion>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
